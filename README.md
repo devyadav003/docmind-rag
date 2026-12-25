@@ -4,7 +4,7 @@ Production RAG & Document Intelligence Engine built with **FastAPI**, **PostgreS
 
 ## Status
 - [x] Phase 1: FastAPI backend scaffold & health check
-- [ ] Phase 1b: PostgreSQL + `pgvector` Docker setup
+- [x] Phase 1b: PostgreSQL + `pgvector` Docker setup
 - [ ] Phase 2: PDF ingestion, chunking & vector indexing
 - [ ] Phase 3: Hybrid search & streaming answers with page citations
 - [ ] Phase 4: React chat UI & automated RAG evaluation suite
