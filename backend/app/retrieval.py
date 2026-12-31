@@ -112,10 +112,7 @@ def build_grounded_answer(query: str, results: list[dict[str, object]]) -> str:
 
     lines = [f"Top grounded evidence for: '{query}'"]
     for item in results[:3]:
-        snippet = str(item["content"])[:280].rstrip()
-        if len(str(item["content"])) > 280:
-            snippet += "..."
         lines.append(
-            f"- [{item['filename']}, Page {item['page_number']}] {snippet}"
+            f"- [{item['filename']}, Page {item['page_number']}] {item['content']}"
         )
     return "\n".join(lines)
