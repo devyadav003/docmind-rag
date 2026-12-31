@@ -2,12 +2,14 @@ from collections.abc import Generator
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db import Document, DocumentChunk, SessionLocal, check_db_health, init_db
 from app.embeddings import embed_text
 from app.ingestion import chunk_text, extract_pages_from_pdf
+from app.retrieval import build_grounded_answer, hybrid_search
 
 
 @asynccontextmanager
@@ -18,10 +20,16 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="DocMind RAG API",
-    version="0.2.0",
+    version="0.3.0",
     description="Production RAG & Document Intelligence Engine",
     lifespan=lifespan,
 )
+
+
+class QueryRequest(BaseModel):
+    query: str = Field(..., min_length=2, max_length=500)
+    top_k: int = Field(default=5, ge=1, le=20)
+    document_id: int | None = None
 
 
 def get_db() -> Generator[Session, None, None]:
@@ -136,3 +144,23 @@ def delete_document(
     db.delete(doc)
     db.commit()
     return {"deleted": True, "document_id": document_id}
+
+
+@app.post("/query")
+def query_documents(
+    payload: QueryRequest,
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    results = hybrid_search(
+        db=db,
+        query=payload.query,
+        top_k=payload.top_k,
+        document_id=payload.document_id,
+    )
+    answer = build_grounded_answer(payload.query, results)
+    return {
+        "query": payload.query,
+        "retrieval_mode": "hybrid_rrf",
+        "answer": answer,
+        "citations": results,
+    }
